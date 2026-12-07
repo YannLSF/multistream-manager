@@ -351,6 +351,12 @@ func main() {
 	app.registerAPI(mux)
 	app.registerManagementAPI(mux)
 
+	liveStreams := newSourceLiveServer(app, ctx)
+	mux.HandleFunc(
+		"/api/source-live/stream",
+		liveStreams.serveHTTP,
+	)
+
 	sub, err := fs.Sub(webFS, "web")
 	if err != nil {
 		log.Fatal(err)
@@ -397,6 +403,7 @@ func main() {
 	srv := &http.Server{Addr: settings.Bind, Handler: loggingMiddleware(app.authMiddleware(mux)), ReadHeaderTimeout: 5 * time.Second}
 	go func() {
 		<-ctx.Done()
+		liveStreams.close()
 		app.stopAllPreviews()
 		app.stopAll(false)
 		_ = mediaMTX.Stop()
@@ -413,6 +420,7 @@ func main() {
 		log.Printf("WARNING: Web authentication is disabled")
 	}
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		liveStreams.close()
 		app.stopAllPreviews()
 		app.stopAll(false)
 		_ = mediaMTX.Stop()
