@@ -351,6 +351,14 @@ func main() {
 	app.registerAPI(mux)
 	app.registerManagementAPI(mux)
 
+	liveLinks, err := openSourceLiveLinkStore(settings.DataDir)
+	if err != nil {
+		log.Printf("WARNING: Source Live sharing disabled: cannot load live links")
+		liveLinks = nil
+	}
+
+	registerSourceLiveLinksAPI(mux, app, liveLinks)
+
 	liveStreams := newSourceLiveServer(app, ctx)
 	mux.HandleFunc(
 		"/api/source-live/stream",
@@ -361,6 +369,12 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	publicLive := &sourceLivePublic{
+		store:   liveLinks,
+		streams: liveStreams,
+		assets:  sub,
+	}
+
 	mux.HandleFunc("/login", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
 			methodNotAllowed(w)
@@ -400,7 +414,7 @@ func main() {
 
 	mux.Handle("/", http.FileServer(http.FS(sub)))
 
-	srv := &http.Server{Addr: settings.Bind, Handler: loggingMiddleware(app.authMiddleware(mux)), ReadHeaderTimeout: 5 * time.Second}
+	srv := &http.Server{Addr: settings.Bind, Handler: loggingMiddleware(publicLive.wrap(app.authMiddleware(mux))), ReadHeaderTimeout: 5 * time.Second}
 	go func() {
 		<-ctx.Done()
 		liveStreams.close()
@@ -1714,7 +1728,7 @@ func loggingMiddleware(next http.Handler) http.Handler {
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
 		if !strings.HasPrefix(r.URL.Path, "/api/status") {
-			log.Printf("%s %s", r.Method, r.URL.Path)
+			log.Printf("%s %s", r.Method, sourceLiveLogPath(r.URL.Path))
 		}
 		next.ServeHTTP(w, r)
 	})

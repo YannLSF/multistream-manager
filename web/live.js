@@ -3,13 +3,16 @@
 
   const video = document.getElementById('liveVideo');
   const params = new URLSearchParams(location.search);
+  const publicPlayer = video.dataset.public === '1';
 
   const sourceID = params.get('source_id') || 'primary';
   const videoTrack = params.get('video_track') ?? '0';
   const audioTrack = params.get('audio_track') ?? '0';
 
-  const hasAudio = audioTrack !== '-1';
-  const debug = params.get('debug') === '1';
+  const hasAudio = publicPlayer
+    ? video.dataset.hasAudio === '1'
+    : audioTrack !== '-1';
+  const debug = !publicPlayer && params.get('debug') === '1';
 
   const retryDelay = 2000;
   const stallTimeout = 15000;
@@ -22,7 +25,7 @@
   let generation = 0;
 
   let preferredMuted =
-    !hasAudio || params.get('muted') === '1';
+    !hasAudio || (!publicPlayer && params.get('muted') === '1');
 
   video.controls = debug;
   video.muted = preferredMuted;
@@ -34,6 +37,10 @@
   }
 
   function buildStreamURL() {
+    if (publicPlayer) {
+      return location.pathname + '/stream.flv';
+    }
+
     const query = new URLSearchParams({
       source_id: sourceID,
       video_track: videoTrack,
@@ -158,7 +165,7 @@
           isLive: true,
           hasVideo: true,
           hasAudio: hasAudio,
-          withCredentials: true,
+          withCredentials: !publicPlayer,
           url: buildStreamURL()
         },
         {

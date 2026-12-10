@@ -136,6 +136,20 @@ func (s *sourceLiveServer) serveHTTP(
 		return
 	}
 
+	s.serveSelection(w, r, req)
+}
+
+func (s *sourceLiveServer) serveSelection(
+	w http.ResponseWriter,
+	r *http.Request,
+	req sourceLiveRequest,
+) {
+	sourceLiveNoCache(w)
+
+	if r.Context().Err() != nil {
+		return
+	}
+
 	args, err := s.app.sourceLiveInput(req)
 
 	if err != nil {
@@ -234,7 +248,7 @@ func (s *sourceLiveServer) serveHTTP(
 		string(header[:3]) != "FLV" ||
 		header[3] != 1 {
 
-		if ctx.Err() == nil || r.Context().Err() == nil {
+		if r.Context().Err() == nil && s.ctx.Err() == nil {
 			writeError(
 				w,
 				http.StatusBadGateway,
@@ -267,7 +281,13 @@ func (s *sourceLiveServer) serveHTTP(
 			return err
 		}
 
-		return controller.Flush()
+		if err := controller.Flush(); err != nil {
+			return err
+		}
+
+		// The write deadline applies only to a write,
+		// not to the interval before the next packet.
+		return controller.SetWriteDeadline(time.Time{})
 	}
 
 	if err := writeChunk(header); err != nil {
