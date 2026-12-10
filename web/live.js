@@ -36,6 +36,25 @@
     }
   }
 
+  if (!publicPlayer && params.get('embed') === '1') {
+    window.SourceLiveAudio = {
+      setMuted(muted) {
+        preferredMuted = !hasAudio || Boolean(muted);
+        video.muted = preferredMuted;
+        return video.muted;
+      },
+
+      getState() {
+        return {
+          muted: video.muted,
+          playing: !video.paused &&
+            !video.ended &&
+            video.readyState >= 2
+        };
+      }
+    };
+  }
+
   function buildStreamURL() {
     if (publicPlayer) {
       return location.pathname + '/stream.flv';

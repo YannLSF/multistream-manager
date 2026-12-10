@@ -43,6 +43,116 @@
       <div id="secondarySources" class="secondary-sources"></div>
     </section>
 
+    <section id="sourceLivePanel" class="panel source-live-panel">
+      <div class="source-live-head">
+        <div>
+          <div class="eyebrow">VISUALISATION DES SOURCES</div>
+          <h2>Lecteur en direct</h2>
+          <p class="muted small-text">
+            Sélection de la source OBS et des pistes à visualiser.
+          </p>
+        </div>
+        <span id="sourceLiveStatus" class="badge off">HORS LIGNE</span>
+      </div>
+
+      <div class="source-live-controls">
+        <label>
+          Source
+          <select id="sourceLiveSource"></select>
+        </label>
+        <label>
+          Piste vidéo
+          <select id="sourceLiveVideo"></select>
+        </label>
+        <label>
+          Piste audio
+          <select id="sourceLiveAudio"></select>
+        </label>
+      </div>
+
+      <div id="sourceLiveInfo"
+           class="source-live-info muted small-text"
+           role="status"></div>
+
+      <div id="sourceLiveWarning"
+           class="notice hidden"
+           role="status"></div>
+
+      <div id="sourceLivePlayerArea"
+           class="source-live-placeholder">
+        <strong id="sourceLivePlaceholderTitle">Visualisation désactivée</strong>
+        <span id="sourceLivePlaceholderText">Aucun processus de lecture demandé.</span>
+      </div>
+
+      <div id="sourceLiveFrameHost"
+           class="source-live-frame-host hidden"></div>
+
+      <div class="source-live-actions">
+        <button id="sourceLiveToggle"
+                type="button"
+                class="success"
+                disabled>▶ Visualiser</button>
+
+        <button id="sourceLiveSound"
+                type="button"
+                class="ghost"
+                disabled>Activer le son</button>
+
+        <button id="sourceLiveWindow"
+                type="button"
+                class="preview-btn"
+                disabled>↗ Fenêtre indépendante</button>
+      </div>
+
+      <div id="sourceLivePlaybackStatus"
+           class="field-hint"
+           role="status">Lecteur arrêté.</div>
+
+      <div class="source-live-sharing">
+        <div class="source-live-sharing-head">
+          <div>
+            <h3>Liens de visualisation publics</h3>
+            <p class="muted small-text">
+              Accessibles sans connexion au Manager.
+            </p>
+          </div>
+          <span id="sourceLiveLinksCount"
+                class="badge off">— / 128</span>
+        </div>
+
+        <div class="source-live-sharing-notice">
+          Toute personne disposant d’un lien peut visualiser
+          les pistes associées. Révoque les liens que tu
+          ne souhaites plus partager.
+        </div>
+
+        <div class="source-live-actions">
+          <button id="sourceLiveCreateLink"
+                  type="button"
+                  class="primary"
+                  disabled>+ Créer un lien public</button>
+
+          <button id="sourceLiveRefreshLinks"
+                  type="button"
+                  class="ghost">Actualiser les liens</button>
+        </div>
+
+        <div id="sourceLiveLinksMessage"
+             class="field-hint"
+             role="status"
+             aria-live="polite"></div>
+
+        <div id="sourceLiveLinksError"
+             class="error hidden"
+             role="alert"></div>
+
+        <div id="sourceLiveLinksList"
+             class="source-live-links-list">
+          <p class="muted small-text">Chargement des liens…</p>
+        </div>
+      </div>
+    </section>
+
     <section class="panel resource-card">
       <div class="resource-head">
         <div>
@@ -213,6 +323,8 @@
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.7.3/dist/hls.min.js"></script>
+  <script src="/source-live-panel.js"></script>
+  <script src="/source-live-links.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>

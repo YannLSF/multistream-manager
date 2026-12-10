@@ -219,6 +219,9 @@ function render(){
     }
   }
 
+  window.SourceLivePanel.update(state);
+  window.SourceLiveLinks.update(state);
+
   const box=$('#destinations');
   if(!state.destinations?.length){
     box.innerHTML=`<div class="dest"><div class="dest-title">Aucune destination</div><p class="muted">Ajoute un preset ou un endpoint RTMP/RTMPS personnalisé.</p></div>`;

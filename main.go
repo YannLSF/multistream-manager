@@ -412,7 +412,14 @@ func main() {
 		_, _ = w.Write(b)
 	})
 
-	mux.Handle("/", http.FileServer(http.FS(sub)))
+	staticFiles := http.FileServer(http.FS(sub))
+
+	mux.Handle(
+		"/live.html",
+		sourceLivePrivatePage(staticFiles),
+	)
+
+	mux.Handle("/", staticFiles)
 
 	srv := &http.Server{Addr: settings.Bind, Handler: loggingMiddleware(publicLive.wrap(app.authMiddleware(mux))), ReadHeaderTimeout: 5 * time.Second}
 	go func() {
