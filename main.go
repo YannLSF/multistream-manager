@@ -263,24 +263,25 @@ type App struct {
 	settings Settings
 	auth     *AuthManager
 
-	mu                sync.Mutex
-	config            StoredConfig
-	source            SourceState
-	sourcePath        string
-	tracks            []Track
-	sources           map[string]*sourceEntry
-	runtime           map[string]*RuntimeState
-	processes         map[string]*procState
-	previews          map[string]*previewProc
-	previewErrors     map[string]string
-	shuttingDown      bool
-	lastProbeAt       time.Time
-	lastProbedPath    string
-	resources         ResourceSummary
-	resourcePrev      map[int]procCPUSample
-	resourceByDest    map[string]ProcessResources
-	resourceByPreview map[string]ProcessResources
-	clockTicks        float64
+	mu                  sync.Mutex
+	config              StoredConfig
+	source              SourceState
+	sourcePath          string
+	tracks              []Track
+	sources             map[string]*sourceEntry
+	runtime             map[string]*RuntimeState
+	processes           map[string]*procState
+	previews            map[string]*previewProc
+	previewErrors       map[string]string
+	shuttingDown        bool
+	lastProbeAt         time.Time
+	lastProbedPath      string
+	resources           ResourceSummary
+	sourceLiveProcesses sourceLiveProcessRegistry
+	resourcePrev        map[int]procCPUSample
+	resourceByDest      map[string]ProcessResources
+	resourceByPreview   map[string]ProcessResources
+	clockTicks          float64
 
 	historyMu    sync.Mutex
 	errorHistory []ErrorEvent

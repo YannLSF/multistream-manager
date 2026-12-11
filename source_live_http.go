@@ -223,10 +223,15 @@ func (s *sourceLiveServer) serveSelection(
 		return
 	}
 
+	untrack := s.app.sourceLiveProcesses.track(
+		cmd.Process.Pid,
+	)
+
 	defer func() {
 		cancel()
 		_ = stdout.Close()
 		_ = cmd.Wait()
+		untrack()
 	}()
 
 	watchdog := time.AfterFunc(

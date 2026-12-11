@@ -180,16 +180,86 @@ function render(){
   $('#audioCount').textContent=s.audio_count||0;
   $('#trackCount').textContent=s.track_count||0;
 
-  const rs=state.resources||{};
-  const setResource=(prefix,x={})=>{
-    $(`#${prefix}CPU`).textContent=fmtCPU(x.cpu_percent);
-    $(`#${prefix}RAM`).textContent=fmtBytes(x.rss_bytes);
+  // BEGIN RESOURCE DISPLAY
+  const rs = state.resources || {};
+  const metricsAvailable = rs.metrics_available === true;
+  const metricsComplete = rs.metrics_complete === true;
+
+  const readers = Number.isInteger(rs.source_live_readers)
+    ? Math.max(0, rs.source_live_readers)
+    : 0;
+
+  const sampled = Number.isInteger(rs.source_live_sampled)
+    ? Math.max(0, rs.source_live_sampled)
+    : 0;
+
+  const capacity = Number.isInteger(rs.source_live_max_readers)
+    && rs.source_live_max_readers > 0
+    ? rs.source_live_max_readers
+    : null;
+
+  const setResource = (prefix, x, available = metricsAvailable) => {
+    const valid = available && x &&
+      Number.isFinite(x.cpu_percent) &&
+      Number.isFinite(x.rss_bytes);
+
+    $(`#${prefix}CPU`).textContent =
+      valid ? fmtCPU(x.cpu_percent) : '—';
+
+    $(`#${prefix}RAM`).textContent =
+      valid ? fmtBytes(x.rss_bytes) : '—';
   };
-  setResource('manager',rs.manager);
-  setResource('forwards',rs.forwards);
-  setResource('previews',rs.previews);
-  setResource('total',rs.total);
-  $('#resourceUpdated').textContent=rs.updated_at?`Mis à jour ${new Date(rs.updated_at).toLocaleTimeString()}`:'—';
+
+  setResource('manager', rs.manager);
+  setResource('forwards', rs.forwards);
+  setResource('previews', rs.previews);
+
+  setResource(
+    'sourceLive',
+    rs.source_live,
+    metricsAvailable && (readers === 0 || sampled > 0)
+  );
+
+  setResource(
+    'total',
+    rs.total,
+    metricsAvailable && metricsComplete
+  );
+
+  let readerText = '— lecteur(s)';
+
+  if (capacity !== null) {
+    readerText = `${readers} / ${capacity} lecteur(s) actif(s)`;
+
+    if (readers > 0 && sampled < readers) {
+      readerText += ` · ${sampled}/${readers} mesuré(s)`;
+    }
+  }
+
+  $('#sourceLiveResourceCount').textContent = readerText;
+
+  const timestamp = Date.parse(rs.updated_at || '');
+
+  $('#resourceUpdated').textContent =
+    Number.isFinite(timestamp) && timestamp > 0
+      ? `Mis à jour ${new Date(timestamp).toLocaleTimeString()}`
+      : '—';
+
+  let resourceNote =
+    'CPU exprimé par cœur logique · RAM résidente cumulée.';
+
+  if (!metricsAvailable) {
+    resourceNote =
+      'Mesures CPU/RAM indisponibles. ' +
+      'Le nombre de lecteurs reste indépendant des mesures système.';
+  } else if (!metricsComplete) {
+    resourceNote =
+      'Mesures partielles : certaines valeurs peuvent être ' +
+      'sous-estimées. Total indisponible.';
+  }
+
+  $('#resourceMetricsNote').textContent = resourceNote;
+  // END RESOURCE DISPLAY
   $('#logoutBtn').classList.toggle('hidden',!state.auth_enabled);
 
   const pe=$('#probeError');

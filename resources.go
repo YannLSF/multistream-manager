@@ -1,10 +1,7 @@
 package main
 
 import (
-	"fmt"
 	"os"
-	"strconv"
-	"strings"
 	"time"
 )
 
@@ -15,64 +12,23 @@ type ProcessResources struct {
 }
 
 type ResourceSummary struct {
-	Manager   ProcessResources `json:"manager"`
-	Forwards  ProcessResources `json:"forwards"`
-	Previews  ProcessResources `json:"previews"`
-	Total     ProcessResources `json:"total"`
-	UpdatedAt time.Time        `json:"updated_at,omitempty"`
+	MetricsComplete      bool             `json:"metrics_complete"`
+	SourceLive           ProcessResources `json:"source_live"`
+	SourceLiveReaders    int              `json:"source_live_readers"`
+	SourceLiveMaxReaders int              `json:"source_live_max_readers"`
+	SourceLiveSampled    int              `json:"source_live_sampled"`
+	MetricsAvailable     bool             `json:"metrics_available"`
+	Manager              ProcessResources `json:"manager"`
+	Forwards             ProcessResources `json:"forwards"`
+	Previews             ProcessResources `json:"previews"`
+	Total                ProcessResources `json:"total"`
+	UpdatedAt            time.Time        `json:"updated_at,omitempty"`
 }
 
 type procCPUSample struct {
-	Ticks uint64
-	At    time.Time
-}
-
-func detectClockTicks() float64 {
-	out, err := newChildCommand("getconf", "CLK_TCK").Output()
-	if err == nil {
-		if n, err := strconv.ParseFloat(strings.TrimSpace(string(out)), 64); err == nil && n > 0 {
-			return n
-		}
-	}
-	return 100
-}
-
-func readProcCounters(pid int) (uint64, uint64, error) {
-	b, err := os.ReadFile(fmt.Sprintf("/proc/%d/stat", pid))
-	if err != nil {
-		return 0, 0, err
-	}
-	s := string(b)
-	closeIdx := strings.LastIndex(s, ")")
-	if closeIdx < 0 || closeIdx+2 >= len(s) {
-		return 0, 0, fmt.Errorf("invalid /proc stat")
-	}
-	fields := strings.Fields(s[closeIdx+2:])
-	if len(fields) <= 12 {
-		return 0, 0, fmt.Errorf("short /proc stat")
-	}
-	utime, err1 := strconv.ParseUint(fields[11], 10, 64)
-	stime, err2 := strconv.ParseUint(fields[12], 10, 64)
-	if err1 != nil || err2 != nil {
-		return 0, 0, fmt.Errorf("invalid cpu counters")
-	}
-
-	status, err := os.ReadFile(fmt.Sprintf("/proc/%d/status", pid))
-	if err != nil {
-		return 0, 0, err
-	}
-	var rss uint64
-	for _, line := range strings.Split(string(status), "\n") {
-		if strings.HasPrefix(line, "VmRSS:") {
-			f := strings.Fields(line)
-			if len(f) >= 2 {
-				kb, _ := strconv.ParseUint(f[1], 10, 64)
-				rss = kb * 1024
-			}
-			break
-		}
-	}
-	return utime + stime, rss, nil
+	LiveProcess *sourceLiveTrackedProcess
+	Ticks       uint64
+	At          time.Time
 }
 
 func addResources(dst *ProcessResources, src ProcessResources) {
@@ -81,7 +37,16 @@ func addResources(dst *ProcessResources, src ProcessResources) {
 }
 
 func (a *App) sampleResources() {
-	now := time.Now()
+	a.sampleResourcesWith(
+		time.Now(),
+		readProcCounters,
+	)
+}
+
+func (a *App) sampleResourcesWith(
+	now time.Time,
+	readCounters func(int) (uint64, uint64, error),
+) {
 	a.mu.Lock()
 	forwardPIDs := make(map[string]int, len(a.processes))
 	for id, ps := range a.processes {
@@ -101,19 +66,31 @@ func (a *App) sampleResources() {
 	}
 	clockTicks := a.clockTicks
 	if clockTicks <= 0 {
-		clockTicks = 100
+		clockTicks = defaultClockTicks
 	}
 	a.mu.Unlock()
 
+	liveProcesses := a.sourceLiveProcesses.snapshot()
+
 	current := make(map[int]procCPUSample)
-	sampleOne := func(pid int) ProcessResources {
-		ticks, rss, err := readProcCounters(pid)
+
+	sampleOne := func(
+		pid int,
+		liveProcess *sourceLiveTrackedProcess,
+	) ProcessResources {
+		ticks, rss, err := readCounters(pid)
 		if err != nil {
 			return ProcessResources{PID: pid}
 		}
 		res := ProcessResources{PID: pid, RSSBytes: rss}
-		current[pid] = procCPUSample{Ticks: ticks, At: now}
-		if p, ok := prev[pid]; ok && ticks >= p.Ticks {
+		current[pid] = procCPUSample{
+			Ticks:       ticks,
+			At:          now,
+			LiveProcess: liveProcess,
+		}
+		if p, ok := prev[pid]; ok &&
+			p.LiveProcess == liveProcess &&
+			ticks >= p.Ticks {
 			elapsed := now.Sub(p.At).Seconds()
 			if elapsed > 0 {
 				res.CPUPercent = (float64(ticks-p.Ticks) / clockTicks) / elapsed * 100
@@ -125,30 +102,70 @@ func (a *App) sampleResources() {
 		return res
 	}
 
-	manager := sampleOne(os.Getpid())
+	manager := sampleOne(os.Getpid(), nil)
+	_, metricsAvailable := current[os.Getpid()]
 	byDest := make(map[string]ProcessResources, len(forwardPIDs))
 	forwards := ProcessResources{}
 	for id, pid := range forwardPIDs {
-		res := sampleOne(pid)
+		res := sampleOne(pid, nil)
 		byDest[id] = res
 		addResources(&forwards, res)
 	}
 	byPreview := make(map[string]ProcessResources, len(previewPIDs))
 	previews := ProcessResources{}
 	for id, pid := range previewPIDs {
-		res := sampleOne(pid)
+		res := sampleOne(pid, nil)
 		byPreview[id] = res
 		addResources(&previews, res)
 	}
+	sourceLive := ProcessResources{}
+	sourceLiveSampled := 0
+
+	for _, process := range liveProcesses {
+		res := sampleOne(process.pid, process)
+
+		if !a.sourceLiveProcesses.isCurrent(process) {
+			delete(current, process.pid)
+			continue
+		}
+
+		if _, ok := current[process.pid]; ok {
+			sourceLiveSampled++
+		}
+
+		addResources(&sourceLive, res)
+	}
+
 	total := ProcessResources{}
 	addResources(&total, manager)
 	addResources(&total, forwards)
 	addResources(&total, previews)
+	addResources(&total, sourceLive)
+
+	expectedSamples := 1 +
+		len(forwardPIDs) +
+		len(previewPIDs) +
+		len(liveProcesses)
+
+	metricsComplete := metricsAvailable &&
+		len(current) == expectedSamples
 
 	a.mu.Lock()
 	a.resourcePrev = current
 	a.resourceByDest = byDest
 	a.resourceByPreview = byPreview
-	a.resources = ResourceSummary{Manager: manager, Forwards: forwards, Previews: previews, Total: total, UpdatedAt: now}
+	a.resources = ResourceSummary{
+		Manager:              manager,
+		Forwards:             forwards,
+		Previews:             previews,
+		SourceLive:           sourceLive,
+		SourceLiveReaders:    len(liveProcesses),
+		SourceLiveMaxReaders: sourceLiveMaxReaders,
+		SourceLiveSampled:    sourceLiveSampled,
+		MetricsAvailable:     metricsAvailable,
+		MetricsComplete:      metricsComplete,
+		Total:                total,
+		UpdatedAt:            now,
+	}
 	a.mu.Unlock()
 }
