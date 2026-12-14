@@ -195,7 +195,7 @@
           lazyLoad: false,
 
           liveBufferLatencyChasing: true,
-          liveBufferLatencyMaxLatency: 1.5,
+          liveBufferLatencyMaxLatency: 0.8,
           liveBufferLatencyMinRemain: 0.5,
 
           autoCleanupSourceBuffer: true,
