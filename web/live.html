@@ -16,7 +16,7 @@
       background: #000;
     }
 
-    video {
+    #liveVideo {
       display: block;
       width: 100%;
       height: 100%;
@@ -27,6 +27,79 @@
       object-fit: contain;
       background: #000;
     }
+
+    #capacityOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      box-sizing: border-box;
+      background: #090d13;
+      color: #fff;
+      font-family: system-ui, sans-serif;
+      text-align: center;
+    }
+
+    #capacityOverlay[hidden] {
+      display: none;
+    }
+
+    .capacity-content {
+      width: min(100%, 420px);
+    }
+
+    .capacity-icon {
+      font-size: 42px;
+      margin-bottom: 18px;
+    }
+
+    .capacity-content h1 {
+      font-size: 21px;
+      margin: 0 0 12px;
+    }
+
+    .capacity-content p {
+      color: #aab4c3;
+      font-size: 14px;
+      line-height: 1.6;
+      margin: 0 0 22px;
+    }
+
+    .capacity-count {
+      display: inline-block;
+      margin-bottom: 22px;
+      padding: 7px 12px;
+      border: 1px solid #8a6532;
+      border-radius: 20px;
+      color: #ffd18a;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    #capacityRetry {
+      display: block;
+      margin: auto;
+      padding: 11px 22px;
+      border: 0;
+      border-radius: 8px;
+      background: #2563eb;
+      color: white;
+      font-size: 14px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    #capacityRetry:hover {
+      background: #1d4ed8;
+    }
+
+    #capacityRetry:focus-visible {
+      outline: 2px solid white;
+      outline-offset: 3px;
+    }
   </style>
 </head>
 <body>
@@ -35,6 +108,21 @@
          playsinline
          disablepictureinpicture
          disableremoteplayback></video>
+
+  <div id="capacityOverlay" hidden role="alert">
+    <div class="capacity-content">
+      <div class="capacity-icon" aria-hidden="true">▣</div>
+      <h1>Limite de visualisations atteinte</h1>
+      <p>
+        Les quatre lecteurs disponibles sont actuellement utilisés.
+        Veuillez réessayer lorsqu'une visualisation sera disponible.
+      </p>
+      <div class="capacity-count">4 / 4 lecteurs</div>
+      <button id="capacityRetry" type="button">
+        Réessayer
+      </button>
+    </div>
+  </div>
 
   <script src="/mpegts.js"></script>
   <script src="/live.js"></script>

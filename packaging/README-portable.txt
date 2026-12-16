@@ -1,4 +1,4 @@
-Ylyxium Multistream Manager v0.5.0
+Ylyxium Multistream Manager v0.6.0
 ==========================
 
 Ylyxium Multistream Manager is a standalone WebUI for managing multiple RTMP/RTMPS
@@ -6,7 +6,7 @@ outputs from Enhanced RTMP sources received by MediaMTX.
 
 This portable distribution contains:
 
-  - Ylyxium Multistream Manager v0.5.0
+  - Ylyxium Multistream Manager v0.6.0
   - MediaMTX v1.21.1-enhanced-rtmp.1
   - FFmpeg / FFprobe n9.0.2-17-g2a571b6068-20260930
 

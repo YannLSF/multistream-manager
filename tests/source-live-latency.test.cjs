@@ -17,6 +17,14 @@ function initializePlayer({
 } = {}) {
   const calls = [];
 
+  const capacityOverlay = {
+    hidden: true
+  };
+
+  const capacityRetry = {
+    addEventListener() {}
+  };
+
   const video = {
     dataset: isPublic
       ? {
@@ -104,8 +112,19 @@ function initializePlayer({
 
     document: {
       getElementById(id) {
-        assert.equal(id, 'liveVideo');
-        return video;
+        if (id === 'liveVideo') {
+          return video;
+        }
+
+        if (id === 'capacityOverlay') {
+          return capacityOverlay;
+        }
+
+        if (id === 'capacityRetry') {
+          return capacityRetry;
+        }
+
+        assert.fail('Unexpected element ID: ' + id);
       }
     },
 

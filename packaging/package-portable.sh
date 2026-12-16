@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-VERSION="0.5.0"
+VERSION="0.6.0"
 
 FF_VER="n9.0.2-17-g2a571b6068"
 FF_TAG="autobuild-2026-09-30-13-08"
@@ -76,8 +76,8 @@ COMMIT="$(git rev-parse HEAD)"
 echo "Branche : $BRANCH"
 echo "Commit  : $COMMIT"
 
-grep -Fq 'appVersion     = "0.5.0"' main.go ||
-  fail "main.go n'est pas en v0.5.0"
+grep -Fq 'appVersion     = "0.6.0"' main.go ||
+  fail "main.go n'est pas en v0.6.0"
 
 command -v docker >/dev/null 2>&1 ||
   fail "docker est requis pour compiler les binaires Go"
@@ -159,8 +159,8 @@ docker run --rm \
       --out=rsrc \
       --manifest=gui \
       --icon=assets/ylyxium-multistream-manager.ico \
-      --file-version=0.5.0.0 \
-      --product-version=0.5.0.0 \
+      --file-version=0.6.0.0 \
+      --product-version=0.6.0.0 \
       --file-description="Ylyxium Multistream Manager" \
       --product-name="Ylyxium Multistream Manager" \
       --original-filename="YlyxiumMultistreamManager.exe"
@@ -318,6 +318,22 @@ cp "$ROOT/third_party/GOLANG-X-SYS-LICENSE.txt" \
 
 cp "$ROOT/third_party/GODBUS-DBUS-LICENSE.txt" \
   "$WINDOWS_DIR/licenses/GODBUS-DBUS-LICENSE.txt"
+
+echo
+# JavaScript player licenses
+for PACKAGE_DIR in "$LINUX_DIR" "$WINDOWS_DIR"; do
+  cp "$ROOT/third_party/MPEGTS-JS-LICENSE.txt" \
+    "$PACKAGE_DIR/licenses/MPEGTS-JS-LICENSE.txt"
+
+  cp "$ROOT/third_party/ES6-PROMISE-LICENSE.txt" \
+    "$PACKAGE_DIR/licenses/ES6-PROMISE-LICENSE.txt"
+
+  cp "$ROOT/third_party/EVENTS-LICENSE.txt" \
+    "$PACKAGE_DIR/licenses/EVENTS-LICENSE.txt"
+
+  cp "$ROOT/web/mpegts.js.LICENSE.txt" \
+    "$PACKAGE_DIR/licenses/mpegts.js.LICENSE.txt"
+done
 
 echo
 echo "=== MANIFESTES ==="

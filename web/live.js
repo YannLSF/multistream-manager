@@ -2,6 +2,14 @@
   'use strict';
 
   const video = document.getElementById('liveVideo');
+
+  const capacityOverlay =
+    document.getElementById('capacityOverlay');
+
+  const capacityRetry =
+    document.getElementById('capacityRetry');
+
+  let capacityUnavailable = false;
   const params = new URLSearchParams(location.search);
   const publicPlayer = video.dataset.public === '1';
 
@@ -95,6 +103,7 @@
   function scheduleReconnect(reason, currentGeneration) {
     if (
       stopped ||
+      capacityUnavailable ||
       currentGeneration !== generation ||
       retryTimer !== null
     ) {
@@ -106,7 +115,7 @@
     retryTimer = setTimeout(() => {
       retryTimer = null;
 
-      if (!stopped) {
+      if (!stopped && !capacityUnavailable) {
         startPlayer();
       }
     }, retryDelay);
@@ -153,9 +162,52 @@
     }
   }
 
+  function showCapacityUnavailable(currentGeneration) {
+    if (
+      stopped ||
+      currentGeneration !== generation ||
+      capacityUnavailable
+    ) {
+      return;
+    }
+
+    capacityUnavailable = true;
+
+    if (retryTimer !== null) {
+      clearTimeout(retryTimer);
+      retryTimer = null;
+    }
+
+    if (watchdog !== null) {
+      clearInterval(watchdog);
+      watchdog = null;
+    }
+
+    if (capacityOverlay) {
+      capacityOverlay.hidden = false;
+    }
+
+    log('Capacité maximale de visualisation atteinte');
+
+    queueMicrotask(() => {
+      if (
+        !stopped &&
+        currentGeneration === generation
+      ) {
+        destroyPlayer();
+      }
+    });
+  }
+
   function startPlayer() {
     if (stopped) {
       return;
+    }
+
+    capacityUnavailable = false;
+
+    if (capacityOverlay) {
+      capacityOverlay.hidden = true;
     }
 
     destroyPlayer();
@@ -206,7 +258,18 @@
 
       player.on(
         mpegts.Events.ERROR,
-        (type, detail) => {
+        (type, detail, info) => {
+
+          if (
+            type === mpegts.ErrorTypes.NETWORK_ERROR &&
+            detail ===
+              mpegts.ErrorDetails.NETWORK_STATUS_CODE_INVALID &&
+            Number(info?.code) === 429
+          ) {
+            showCapacityUnavailable(currentGeneration);
+            return;
+          }
+
           scheduleReconnect(
             type + ': ' + detail,
             currentGeneration
@@ -290,6 +353,24 @@
       scheduleReconnect('video ended', generation);
     }
   });
+
+  if (capacityRetry) {
+    capacityRetry.addEventListener('click', () => {
+      if (stopped || !capacityUnavailable) {
+        return;
+      }
+
+      capacityUnavailable = false;
+
+      if (capacityOverlay) {
+        capacityOverlay.hidden = true;
+      }
+
+      log('Nouvelle tentative après refus de capacité');
+
+      startPlayer();
+    });
+  }
 
   function stop() {
     stopped = true;

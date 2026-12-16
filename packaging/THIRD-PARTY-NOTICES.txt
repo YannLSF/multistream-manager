@@ -1,4 +1,4 @@
-Ylyxium Multistream Manager v0.5.0
+Ylyxium Multistream Manager v0.6.0
 Third-Party Notices
 ===================
 
@@ -103,3 +103,27 @@ License:
 
 License text in the Windows portable archive:
   licenses/GODBUS-DBUS-LICENSE.txt
+
+
+mpegts.js
+=========
+
+Component:
+  mpegts.js 1.8.2
+
+Usage:
+  HTTP-FLV live source playback in the embedded WebUI
+  and public live preview pages.
+
+Upstream:
+  https://github.com/xqq/mpegts.js
+
+License files included in both portable archives:
+
+  licenses/MPEGTS-JS-LICENSE.txt
+  licenses/ES6-PROMISE-LICENSE.txt
+  licenses/EVENTS-LICENSE.txt
+  licenses/mpegts.js.LICENSE.txt
+
+These files contain the applicable license and copyright
+notices for the player and its bundled dependencies.

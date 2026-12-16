@@ -1,4 +1,51 @@
-# Ylyxium Multistream Manager v0.5.0
+# Ylyxium Multistream Manager v0.6.0
+
+> **Disponibilite des livrables :**
+> les archives portables v0.6.0 restent en attente
+> de validation finale et de conformite de redistribution.
+> Le code source permet la construction Docker locale.
+
+## Nouveautés de la v0.6.0
+
+Cette version introduit la visualisation en direct des
+sources reçues par MediaMTX.
+
+- Détection et sélection des pistes vidéo et audio.
+- Prise en charge des sources Enhanced RTMP multipistes.
+- Visualisation HTTP-FLV intégrée à la WebUI.
+- Lecteur HTML utilisant mpegts.js 1.8.2.
+- Liens publics persistants et révocables.
+- Visualisation sans transcodage des pistes compatibles.
+- Démarrage des processus de visualisation à la demande.
+- Limite globale de quatre lecteurs simultanés.
+- Gestion explicite de la saturation HTTP 429.
+- Reconnexion automatique après interruption du flux.
+- Optimisation de la latence de lecture.
+- Aucune conservation des flux vidéo par le lecteur.
+
+Les pistes vidéo HEVC ne sont pas proposées à la lecture
+dans le lecteur HTTP-FLV actuel.
+
+### Distribution Docker
+
+L'image Docker est construite localement par l'utilisateur
+à partir du Dockerfile fourni. Aucune image préconstruite
+contenant FFmpeg nonfree n'est distribuée.
+
+### Résultats de validation
+
+Les essais réalisés avec OBS Enhanced Broadcasting ont
+validé la détection multipiste, la lecture simultanée,
+la reconnexion et la gestion de la saturation.
+
+La latence médiane mesurée dans la WebUI avec OBS réel
+est de 1,192 seconde sur dix mesures, avec le lecteur integre en mode muet.
+
+Les performances dépendent de la source, du navigateur,
+du réseau et de la configuration matérielle.
+
+---
+
 
 Ylyxium Multistream Manager est une WebUI autonome permettant de piloter
 plusieurs sorties RTMP/RTMPS à partir d'une ou plusieurs sources reçues par
@@ -8,7 +55,7 @@ Le projet est conçu en priorité pour les flux Enhanced RTMP / Enhanced
 Broadcasting, tout en conservant la possibilité d'utiliser des flux RTMP
 classiques compatibles.
 
-La v0.5.0 introduit principalement :
+La v0.5.0 introduisait principalement :
 
 - des distributions portables Windows x64 et Linux x64 ;
 - FFmpeg, FFprobe et le MediaMTX Enhanced RTMP requis directement embarqués
@@ -115,7 +162,7 @@ Aucune installation globale de FFmpeg ou MediaMTX n'est nécessaire.
 Archive :
 
 ```text
-Ylyxium-Multistream-Manager-v0.5.0-windows-x64.zip
+Ylyxium-Multistream-Manager-v0.6.0-windows-x64.zip
 ```
 
 Exécutable :
@@ -154,7 +201,7 @@ http://127.0.0.1:8090
 Archive :
 
 ```text
-Ylyxium-Multistream-Manager-v0.5.0-linux-x64.tar.gz
+Ylyxium-Multistream-Manager-v0.6.0-linux-x64.tar.gz
 ```
 
 Exécutable :
@@ -247,7 +294,7 @@ MediaMTX reste volontairement externe au conteneur du Manager.
 Image Manager recommandée :
 
 ```text
-ylyxium-multistream-manager:v0.5.0
+ylyxium-multistream-manager:v0.6.0
 ```
 
 Le Dockerfile conserve également l'ancien chemin interne :
@@ -268,7 +315,7 @@ Depuis le dépôt :
 
 ```bash
 docker build \
-  -t ylyxium-multistream-manager:v0.5.0 \
+  -t ylyxium-multistream-manager:v0.6.0 \
   .
 ```
 
@@ -277,7 +324,7 @@ docker build \
 Le conteneur Manager n'embarque pas MediaMTX. Il faut donc construire ou
 fournir séparément l'image Enhanced RTMP personnalisée.
 
-La version validée pour v0.5.0 est :
+La version validée pour v0.6.0 est :
 
 ```text
 mediamtx:twitch-eb-1.21.1-enhanced-rtmp.1
@@ -409,7 +456,7 @@ docker run -d \
   -e MTX_RTMP_BASE="rtmp://ylyxium-mediamtx:1938" \
   -e MTX_PATH_PREFIX="app/" \
   -e MTX_SOURCES_PREFIX="sources/" \
-  ylyxium-multistream-manager:v0.5.0
+  ylyxium-multistream-manager:v0.6.0
 ```
 
 Ouvrir ensuite :
@@ -519,7 +566,7 @@ Windows :
 
 ```bash
 docker run --rm -it \
-  ylyxium-multistream-manager:v0.5.0 \
+  ylyxium-multistream-manager:v0.6.0 \
   --hash-password
 ```
 
@@ -527,7 +574,7 @@ Mode non interactif :
 
 ```bash
 docker run --rm -i \
-  ylyxium-multistream-manager:v0.5.0 \
+  ylyxium-multistream-manager:v0.6.0 \
   --hash-password-stdin \
   < /chemin/vers/un-secret-protege
 ```
@@ -759,7 +806,7 @@ Conserver le volume `/data`.
 Puis remplacer l'ancienne image Manager par :
 
 ```text
-ylyxium-multistream-manager:v0.5.0
+ylyxium-multistream-manager:v0.6.0
 ```
 
 Le binaire interne historique :
@@ -770,7 +817,7 @@ Le binaire interne historique :
 
 reste disponible sous forme d'alias pour limiter les ruptures de scripts.
 
-La v0.5.0 ajoute la notion de source par destination. Les anciennes
+La v0.5.0 a introduit la notion de source par destination. Les anciennes
 destinations sans source explicite utilisent la source principale.
 
 Les destinations sans champ `auto_adapt_audio` continuent à charger ce réglage
@@ -782,7 +829,7 @@ conteneur sur un réseau Docker commun.
 
 ### Vers le mode portable
 
-Extraire l'archive v0.5.0 dans un nouveau dossier.
+Extraire l'archive v0.6.0 dans un nouveau dossier.
 
 Les données persistantes du Manager peuvent ensuite être importées depuis
 l'ancienne installation.
@@ -792,10 +839,10 @@ l'archive portable : les versions incluses ont été validées ensemble.
 
 ## Composants embarqués
 
-Les distributions portables v0.5.0 embarquent notamment :
+Les distributions portables v0.6.0 embarquent notamment :
 
 ```text
-Ylyxium Multistream Manager 0.5.0
+Ylyxium Multistream Manager 0.6.0
 MediaMTX 1.21.1-enhanced-rtmp.1
 FFmpeg / FFprobe 9.0
 ```
@@ -834,8 +881,8 @@ Quelques règles importantes :
 Les builds portables officiels sont produits depuis un arbre Git propre et
 contiennent un manifeste de build ainsi que les licences tierces nécessaires.
 
-Une release v0.5.0 doit être construite depuis le commit exact correspondant au
-tag `v0.5.0`.
+Une release v0.6.0 doit être construite depuis le commit exact correspondant au
+tag `v0.6.0`.
 
 Les SHA256 publiés avec les archives doivent être vérifiés avant distribution.
 
